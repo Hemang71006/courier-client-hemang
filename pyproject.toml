@@ -9,7 +9,8 @@ description = "Reusable Python client for integrating with the FastShip courier 
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "requests>=2.32.0",
+    "requests>=2.32,<3.0",
+    "python-dotenv>=1.0,<2.0"
 ]
 
 [project.optional-dependencies]
