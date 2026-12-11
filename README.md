@@ -1,16 +1,32 @@
+
 # Courier Client
 
-A reusable Python client for integrating with the FastShip courier API.
+A reusable Python client library and CLI for interacting with courier APIs. It supports booking, tracking, updating, and cancelling shipments through HTTP requests.
 
-This project will build a reusable Python client for integrating with the FastShip courier API, providing a clean and consistent interface for applications that need to interact with FastShip services.
+## M01 - Explore HTTP Basics
 
-## Planned Features
+Explored basic HTTP communication using the Python Requests library before implementing the reusable FastShip client.
 
-- Shipment creation
-- Tracking
-- Address updates
-- Cancellation
-- Error handling
-- Retries
-- Pagination
-- CLI
+**Concepts covered:**
+- Checking HTTP status codes and response success.
+- Sending custom request headers.
+- Sending JSON payloads using POST requests.
+- Configuring request timeouts.
+
+**Learning script:** `http_basics.py`
+
+## M02 - Authenticated FastShip Client
+
+Implemented a reusable authenticated client for communicating with the FastShip API.
+
+**Concepts covered:**
+- Creating a reusable HTTP client using `requests.Session`.
+- Sending Bearer token authentication through default headers.
+- Configuring default request headers.
+- Loading API credentials from environment variables using `python-dotenv`.
+- Configuring connection and read timeouts.
+- Keeping API credentials outside the source code.
+
+**Main implementation:** `src/courier_client/client.py`
+
+**Environment template:** `.env.example`
