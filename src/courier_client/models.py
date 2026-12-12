@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 
@@ -21,3 +21,23 @@ class Shipment:
     awb: str
     status: str
     eta: date
+
+
+from datetime import datetime
+
+
+# Represents one tracking event received from the API.
+@dataclass
+class TrackingEvent:
+    ts: datetime
+    location: str
+    note: str
+
+
+# Represents the complete tracking information for a shipment.
+@dataclass
+class Tracking:
+    awb: str
+    status: str
+    last_event: str
+    events: list[TrackingEvent]

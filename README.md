@@ -59,3 +59,23 @@ Implemented shipment creation using the FastShip API.
 **Data models:** `src/courier_client/models.py`
 
 **API endpoint:** `POST /shipments`
+
+## M04 - Track a Shipment
+
+Implemented shipment tracking using the FastShip API.
+
+**Concepts covered:**
+- Sending GET requests to retrieve shipment details.
+- Handling HTTP 404 using a custom `ShipmentNotFound` exception.
+- Parsing JSON tracking responses.
+- Converting ISO 8601 timestamps into Python `datetime` objects.
+- Converting raw tracking events into typed dataclasses.
+- Identifying the latest tracking event.
+
+**Main implementation:** `src/courier_client/client.py`
+
+**Data models:** `src/courier_client/models.py`
+
+**Custom exception:** `src/courier_client/errors.py`
+
+**API endpoint:** `GET /shipments/{awb}`
