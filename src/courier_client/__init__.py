@@ -1,8 +1,17 @@
 from .client import FastShipClient
-from .models import Shipment, ShipmentRequest
+from .errors import ShipmentNotFound
+from .models import (
+    Shipment,
+    ShipmentRequest,
+    Tracking,
+    TrackingEvent,
+)
 
 __all__ = [
     "FastShipClient",
     "Shipment",
     "ShipmentRequest",
+    "Tracking",
+    "TrackingEvent",
+    "ShipmentNotFound",
 ]
