@@ -41,3 +41,21 @@ Implemented a reusable authenticated client for communicating with the FastShip 
 **Main implementation:** `src/courier_client/client.py`
 
 **Environment template:** `.env.example`
+
+## M03 - Create Shipment
+
+Implemented shipment creation using the FastShip API.
+
+**Concepts covered:**
+- Sending POST requests with JSON payloads.
+- Using an idempotency key to prevent duplicate shipment bookings.
+- Converting request dataclasses into JSON-compatible data.
+- Parsing API responses into a typed `Shipment` dataclass.
+- Converting the ETA string into a Python `date` object.
+- Handling unsuccessful HTTP responses.
+
+**Main implementation:** `src/courier_client/client.py`
+
+**Data models:** `src/courier_client/models.py`
+
+**API endpoint:** `POST /shipments`
