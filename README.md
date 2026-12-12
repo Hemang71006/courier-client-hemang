@@ -79,3 +79,22 @@ Implemented shipment tracking using the FastShip API.
 **Custom exception:** `src/courier_client/errors.py`
 
 **API endpoint:** `GET /shipments/{awb}`
+
+## M05 - Update and Cancel Shipment
+
+Implemented shipment address updates and cancellation using the FastShip API.
+
+**Concepts covered:**
+- Sending PUT requests with JSON address data.
+- Sending DELETE requests to cancel shipments.
+- Handling HTTP 204 responses with empty bodies.
+- Handling HTTP 409 conflicts using a custom `CancellationNotAllowed` exception.
+- Returning a boolean to indicate successful cancellation.
+
+**Main implementation:** `src/courier_client/client.py`
+
+**Custom exceptions:** `src/courier_client/errors.py`
+
+**API endpoints:**
+- `PUT /shipments/{awb}/address`
+- `DELETE /shipments/{awb}`

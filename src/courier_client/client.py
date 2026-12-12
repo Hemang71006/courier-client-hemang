@@ -3,7 +3,7 @@ import os
 import requests
 from dotenv import load_dotenv
 from datetime import date, datetime
-from .errors import ShipmentNotFound
+from .errors import CancellationNotAllowed, ShipmentNotFound
 from .models import (
     Shipment,
     ShipmentRequest,
@@ -148,3 +148,56 @@ class FastShipClient:
                     last_event=last_event,
                     events=events,
                 )
+
+    def update_address(self, awb: str, address: dict) -> dict:
+            """Update the delivery address of a shipment."""
+    
+            # Build the address update endpoint.
+            url = f"{self.base_url}/shipments/{awb}/address"
+    
+            # Send the PUT request with the new address.
+            response = self.session.put(
+                url,
+                json=address,
+                timeout=self.timeout
+            )
+    
+            # Handle unsuccessful HTTP responses.
+            response.raise_for_status()
+    
+            # Return the updated shipment response.
+            return response.json()
+
+    def cancel(self, awb: str) -> bool:
+            """Cancel a shipment using its AWB."""
+    
+            # Build the shipment cancellation endpoint.
+            url = f"{self.base_url}/shipments/{awb}"
+    
+            # Send the DELETE request.
+            response = self.session.delete(
+                url,
+                timeout=self.timeout
+            )
+    
+            # Handle cancellation conflicts.
+            if response.status_code == 409:
+                data = response.json()
+                message = data.get("error", {}).get(
+                    "message",
+                    "Shipment cancellation is not allowed"
+                )
+                raise CancellationNotAllowed(message)
+    
+            # Handle other unsuccessful HTTP responses.
+            response.raise_for_status()
+    
+            # HTTP 204 means cancellation succeeded with no response body.
+            if response.status_code == 204:
+                return True
+    
+            # Reject unexpected successful status codes.
+            raise requests.HTTPError(
+                f"Expected HTTP 204, received {response.status_code}",
+                response=response
+            )
