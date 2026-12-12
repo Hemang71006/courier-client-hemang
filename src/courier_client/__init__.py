@@ -1,6 +1,8 @@
-"""Courier client package for integrating with the FastShip courier API."""
-
 from .client import FastShipClient
+from .models import Shipment, ShipmentRequest
 
-__all__ = ["FastShipClient"]
-
+__all__ = [
+    "FastShipClient",
+    "Shipment",
+    "ShipmentRequest",
+]
