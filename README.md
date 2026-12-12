@@ -98,3 +98,25 @@ Implemented shipment address updates and cancellation using the FastShip API.
 **API endpoints:**
 - `PUT /shipments/{awb}/address`
 - `DELETE /shipments/{awb}`
+
+
+## M06 - Status Codes to Exceptions
+
+Implemented centralized HTTP and network error handling using a common exception hierarchy.
+
+**Concepts covered:**
+- Creating a common `CourierError` base exception.
+- Mapping HTTP 400, 401, 403, 404, 409, 422, 429, and server errors to custom exceptions.
+- Handling connection errors and request timeouts.
+- Creating a central `_request()` method to handle API communication.
+- Refactoring shipment creation, tracking, address updates, and cancellation to use `_request()`.
+- Extracting error messages and validation field details from API responses.
+- Handling invalid JSON error responses safely.
+- Extracting the `Retry-After` value from HTTP 429 responses.
+- Preserving specific cancellation conflict handling through `CancellationNotAllowed`.
+
+**Main implementation:** `src/courier_client/client.py`
+
+**Custom exceptions:** `src/courier_client/errors.py`
+
+**Public exports:** `src/courier_client/__init__.py`
