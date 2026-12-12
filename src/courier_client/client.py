@@ -9,7 +9,7 @@ import requests
 from dotenv import load_dotenv
 from datetime import date, datetime
 from requests.exceptions import ConnectionError, Timeout
-
+from .retry import request_with_retry
 from .errors import (
     BadRequest,
     AuthenticationError,
@@ -22,7 +22,6 @@ from .errors import (
     UpstreamTimeout,
     UpstreamUnavailable,
 )
-
 from .models import (
     Shipment,
     ShipmentRequest,
@@ -103,13 +102,12 @@ class FastShipClient:
     def _request(self, method, path, **kwargs):
         """Send an API request and map failures to courier exceptions."""
 
-        # Use the configured timeout unless the caller provides one.
-        kwargs.setdefault("timeout", self.timeout)
-
         try:
-            response = self.session.request(
+            response = request_with_retry(
+                self.session,
                 method,
                 f"{self.base_url}{path}",
+                timeout=self.timeout,
                 **kwargs,
             )
         except Timeout as exc:
