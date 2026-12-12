@@ -1,5 +1,5 @@
 from .client import FastShipClient
-from .errors import ShipmentNotFound
+from .errors import CancellationNotAllowed, ShipmentNotFound
 from .models import (
     Shipment,
     ShipmentRequest,
@@ -14,4 +14,5 @@ __all__ = [
     "Tracking",
     "TrackingEvent",
     "ShipmentNotFound",
+    "CancellationNotAllowed",
 ]
