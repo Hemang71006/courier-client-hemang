@@ -120,3 +120,15 @@ Implemented centralized HTTP and network error handling using a common exception
 **Custom exceptions:** `src/courier_client/errors.py`
 
 **Public exports:** `src/courier_client/__init__.py`
+
+## M07 – Timeout and Retry Handling
+
+- Added centralized retry handling in `retry.py`.
+- Maximum of three attempts for temporary failures.
+- Uses exponential backoff starting at 0.5 seconds.
+- Adds random jitter to avoid repeated simultaneous retries.
+- Retries HTTP 429, 502, 503, and 504 responses.
+- Retries connection errors and request timeouts.
+- Respects the server's `Retry-After` header when it contains seconds.
+- Retries POST requests only when an `Idempotency-Key` is provided.
+- Does not retry ordinary client errors.
