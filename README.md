@@ -132,3 +132,34 @@ Implemented centralized HTTP and network error handling using a common exception
 - Respects the server's `Retry-After` header when it contains seconds.
 - Retries POST requests only when an `Idempotency-Key` is provided.
 - Does not retry ordinary client errors.
+
+## M08 – Pagination Iterator
+
+- Implemented `iter_shipments(status=None, page_size=100)` as a generator.
+- Uses the `GET /shipments` endpoint to retrieve shipment records.
+- Supports optional status filtering.
+- Supports configurable page size.
+- Reads shipment records from the `items` response field.
+- Uses `next_page` to fetch subsequent pages.
+- Stops when `next_page` becomes `null`.
+- Uses `yield` to return one shipment at a time.
+- Converts API ETA strings into Python `date` objects.
+- Supports lazy pagination without loading all shipments into memory.
+
+**Example usage:**
+
+```python
+for shipment in client.iter_shipments(
+    status="IN_TRANSIT",
+    page_size=2,
+):
+    print(shipment.awb)
+```
+
+**Expected output:**
+
+```text
+FS1
+FS2
+FS3
+```

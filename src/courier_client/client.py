@@ -281,3 +281,39 @@ class FastShipClient:
         raise ServerError(
             f"Expected HTTP 204, received {response.status_code}"
         )
+
+    def iter_shipments(self, status=None, page_size=100):
+        """Yield shipments from all API pages lazily."""
+
+        page = 1
+
+        while page is not None:
+            # Prepare pagination parameters.
+            params = {
+                "page": page,
+                "page_size": page_size,
+            }
+
+            # Apply status filtering when provided.
+            if status is not None:
+                params["status"] = status
+
+            # Fetch the current page.
+            response = self._request(
+                "GET",
+                "/shipments",
+                params=params,
+            )
+
+            data = response.json()
+
+            # Convert each API record into a Shipment object.
+            for item in data["items"]:
+                yield Shipment(
+                    awb=item["awb"],
+                    status=item["status"],
+                    eta=date.fromisoformat(item["eta"]),
+                )
+
+            # Move to the next page, or stop when it is null.
+            page = data["next_page"]
