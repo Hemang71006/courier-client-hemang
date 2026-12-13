@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -21,9 +20,6 @@ class Shipment:
     awb: str
     status: str
     eta: date
-
-
-from datetime import datetime
 
 
 # Represents one tracking event received from the API.

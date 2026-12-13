@@ -1,25 +1,22 @@
-
 """
 Purpose: Expose the public FastShip client, models, and exceptions.
 Milestone: M06 - Status Codes to Exceptions
 """
 
 from .client import FastShipClient
-
 from .errors import (
-    CourierError,
-    BadRequest,
     AuthenticationError,
-    ShipmentNotFound,
-    ConflictError,
+    BadRequest,
     CancellationNotAllowed,
-    ValidationFailed,
+    ConflictError,
+    CourierError,
     RateLimited,
     ServerError,
+    ShipmentNotFound,
     UpstreamTimeout,
     UpstreamUnavailable,
+    ValidationFailed,
 )
-
 from .models import (
     Shipment,
     ShipmentRequest,

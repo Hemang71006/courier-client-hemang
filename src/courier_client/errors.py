@@ -1,4 +1,3 @@
-
 """
 Purpose: Define the exception hierarchy for FastShip API errors.
 Milestone: M06 - Status Codes to Exceptions
@@ -39,16 +38,20 @@ class CancellationNotAllowed(ConflictError):
 class ValidationFailed(CourierError):
     """Raised when server-side validation fails."""
 
-    def __init__(self, message, field_errors=None):
+    def __init__(
+        self,
+        message: str,
+        field_errors: dict[str, object] | None = None,
+    ) -> None:
         super().__init__(message)
-        self.field_errors = field_errors or {}
+        self.field_errors: dict[str, object] = field_errors or {}
 
 
 # Raised for HTTP 429 rate-limit responses.
 class RateLimited(CourierError):
     """Raised when the API rate limit is exceeded."""
 
-    def __init__(self, message, retry_after=None):
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
         super().__init__(message)
         self.retry_after = retry_after
 
