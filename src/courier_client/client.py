@@ -1,26 +1,29 @@
-
 """
 Purpose: Provide a reusable authenticated client for the FastShip API.
 Milestone: M06 - Status Codes to Exceptions
 """
 
 import os
+import uuid
+from collections.abc import Iterator
+from datetime import date, datetime
+from typing import Any, cast
+
 import requests
 from dotenv import load_dotenv
-from datetime import date, datetime
 from requests.exceptions import ConnectionError, Timeout
-from .retry import request_with_retry
+
 from .errors import (
-    BadRequest,
     AuthenticationError,
-    ShipmentNotFound,
-    ConflictError,
+    BadRequest,
     CancellationNotAllowed,
-    ValidationFailed,
+    ConflictError,
     RateLimited,
     ServerError,
+    ShipmentNotFound,
     UpstreamTimeout,
     UpstreamUnavailable,
+    ValidationFailed,
 )
 from .models import (
     Shipment,
@@ -28,9 +31,13 @@ from .models import (
     Tracking,
     TrackingEvent,
 )
+from .retry import request_with_retry
 
 # Load environment variables from the project's .env file.
 load_dotenv()
+
+# Workbook example endpoint used when no base URL is supplied.
+DEFAULT_BASE_URL = "https://api.fastship.example/v1"
 
 
 class FastShipClient:
@@ -38,16 +45,18 @@ class FastShipClient:
 
     def __init__(
         self,
-        base_url: str,
+        base_url: str = DEFAULT_BASE_URL,
         token: str | None = None,
         timeout: tuple[float, float] = (3.05, 10.0),
     ):
-        # Use the provided token or read it from the environment.
-        self.token = token or os.getenv("FASTSHIP_API_TOKEN")
+        # Read the workbook token variable, allowing an explicit override.
+        token_value = token or os.getenv("FASTSHIP_TOKEN")
 
         # Ensure that an API token is available.
-        if not self.token:
+        if not token_value:
             raise ValueError("FastShip API token is required.")
+
+        self.token = token_value
 
         # Remove trailing slash from the base URL.
         self.base_url = base_url.rstrip("/")
@@ -63,11 +72,13 @@ class FastShipClient:
             {
                 "Authorization": f"Bearer {self.token}",
                 "Accept": "application/json",
-                "User-Agent": "courier-sdk/0.1",
+                "User-Agent": "courier-client/0.1.0",
             }
         )
 
-    def _get_error_details(self, response):
+    def _get_error_details(
+        self, response: requests.Response
+    ) -> tuple[str, str, dict[str, object]]:
         """Safely extract error information from an API response."""
         try:
             data = response.json()
@@ -82,11 +93,11 @@ class FastShipClient:
         if not isinstance(error, dict):
             return "FastShip API request failed", "", {}
 
-        message = error.get(
+        message_value = error.get(
             "message",
             "FastShip API request failed",
         )
-        code = error.get("code", "")
+        code_value = error.get("code", "")
 
         # Support field errors returned under either common key.
         field_errors = error.get(
@@ -97,10 +108,23 @@ class FastShipClient:
         if not isinstance(field_errors, dict):
             field_errors = {}
 
+        message = (
+            message_value if isinstance(message_value, str) else str(message_value)
+        )
+        code = code_value if isinstance(code_value, str) else ""
+
         return message, code, field_errors
 
-    def _request(self, method, path, **kwargs):
+    def _request(
+        self,
+        method: str,
+        path: str,
+        **kwargs: Any,
+    ) -> requests.Response:
         """Send an API request and map failures to courier exceptions."""
+
+        # Generate one request ID for this logical API request.
+        request_id = uuid.uuid4().hex[:12]
 
         try:
             response = request_with_retry(
@@ -108,24 +132,20 @@ class FastShipClient:
                 method,
                 f"{self.base_url}{path}",
                 timeout=self.timeout,
+                request_id=request_id,
+                log_path=path,
                 **kwargs,
             )
         except Timeout as exc:
-            raise UpstreamTimeout(
-                "FastShip API request timed out"
-            ) from exc
+            raise UpstreamTimeout("FastShip API request timed out") from exc
         except ConnectionError as exc:
-            raise UpstreamUnavailable(
-                "Unable to connect to FastShip API"
-            ) from exc
+            raise UpstreamUnavailable("Unable to connect to FastShip API") from exc
 
         # Return successful HTTP responses to the API method.
         if response.ok:
             return response
 
-        message, error_code, field_errors = (
-            self._get_error_details(response)
-        )
+        message, error_code, field_errors = self._get_error_details(response)
         status_code = response.status_code
 
         # Map HTTP status codes to custom exceptions.
@@ -148,12 +168,13 @@ class FastShipClient:
             raise ValidationFailed(message, field_errors)
 
         if status_code == 429:
-            retry_after = response.headers.get("Retry-After")
+            retry_after_header = response.headers.get("Retry-After")
+            retry_after: float | None
 
             try:
                 retry_after = (
-                    float(retry_after)
-                    if retry_after is not None
+                    float(retry_after_header)
+                    if retry_after_header is not None
                     else None
                 )
             except (TypeError, ValueError):
@@ -165,9 +186,7 @@ class FastShipClient:
             raise ServerError(message)
 
         # Handle any other unsuccessful HTTP response.
-        raise ServerError(
-            f"Unexpected HTTP status {status_code}: {message}"
-        )
+        raise ServerError(f"Unexpected HTTP status {status_code}: {message}")
 
     def create_shipment(
         self,
@@ -199,9 +218,7 @@ class FastShipClient:
 
         # Expect HTTP 201 for successful shipment creation.
         if response.status_code != 201:
-            raise ServerError(
-                f"Expected HTTP 201, received {response.status_code}"
-            )
+            raise ServerError(f"Expected HTTP 201, received {response.status_code}")
 
         # Convert the JSON response into a Shipment dataclass.
         data = response.json()
@@ -227,9 +244,7 @@ class FastShipClient:
         # Convert each raw event dictionary into a TrackingEvent.
         events = [
             TrackingEvent(
-                ts=datetime.fromisoformat(
-                    event["ts"].replace("Z", "+00:00")
-                ),
+                ts=datetime.fromisoformat(event["ts"].replace("Z", "+00:00")),
                 location=event["location"],
                 note=event["note"],
             )
@@ -237,11 +252,7 @@ class FastShipClient:
         ]
 
         # Get the latest event from the event list.
-        last_event = (
-            f"{events[-1].note} at {events[-1].location}"
-            if events
-            else ""
-        )
+        last_event = f"{events[-1].note} at {events[-1].location}" if events else ""
 
         # Return the complete tracking information.
         return Tracking(
@@ -251,7 +262,7 @@ class FastShipClient:
             events=events,
         )
 
-    def update_address(self, awb: str, address: dict) -> dict:
+    def update_address(self, awb: str, address: dict[str, object]) -> dict[str, object]:
         """Update the delivery address of a shipment."""
 
         # Send the PUT request through the central request handler.
@@ -262,7 +273,7 @@ class FastShipClient:
         )
 
         # Return the updated shipment response.
-        return response.json()
+        return cast(dict[str, object], response.json())
 
     def cancel(self, awb: str) -> bool:
         """Cancel a shipment using its AWB."""
@@ -278,18 +289,20 @@ class FastShipClient:
             return True
 
         # Reject unexpected successful status codes.
-        raise ServerError(
-            f"Expected HTTP 204, received {response.status_code}"
-        )
+        raise ServerError(f"Expected HTTP 204, received {response.status_code}")
 
-    def iter_shipments(self, status=None, page_size=100):
+    def iter_shipments(
+        self,
+        status: str | None = None,
+        page_size: int = 100,
+    ) -> Iterator[Shipment]:
         """Yield shipments from all API pages lazily."""
 
         page = 1
 
         while page is not None:
             # Prepare pagination parameters.
-            params = {
+            params: dict[str, int | str] = {
                 "page": page,
                 "page_size": page_size,
             }

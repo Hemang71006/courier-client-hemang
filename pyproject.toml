@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "courier-client"
-version = "0.1.0"
+version = "1.0.0"
 description = "Reusable Python client for integrating with the FastShip courier API"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,6 +12,9 @@ dependencies = [
     "requests>=2.32,<3.0",
     "python-dotenv>=1.0,<2.0"
 ]
+
+[project.scripts]
+courier = "courier_client.cli:main"
 
 [project.optional-dependencies]
 dev = [
